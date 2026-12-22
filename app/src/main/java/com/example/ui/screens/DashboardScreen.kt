@@ -30,9 +30,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -57,6 +60,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.obd.ExtraPidReading
+import com.example.obd.ExtraPidsState
 import com.example.obd.LiveTelemetryState
 import com.example.ui.theme.DiagnosticCyan
 import com.example.ui.theme.FaultCrimson
@@ -102,11 +107,63 @@ private data class GaugeConfig(
     }
 }
 
+private data class ExtraPidSpec(
+    val command: String,
+    val title: String,
+    val hint: String,
+)
+
+private val MISSING_OBD_PIDS = listOf(
+    ExtraPidSpec(
+        command = "0101",
+        title = "Status da luz MIL e monitores",
+        hint = "Luz de injeção acesa/apagada e qtd. de DTCs",
+    ),
+    ExtraPidSpec(
+        command = "07",
+        title = "Códigos de falha pendentes",
+        hint = "Ainda não confirmados para acender a luz",
+    ),
+    ExtraPidSpec(
+        command = "0A",
+        title = "Códigos permanentes",
+        hint = "Em carros 2009 costuma responder NO DATA",
+    ),
+    ExtraPidSpec(
+        command = "020200",
+        title = "Freeze frame",
+        hint = "DTC que disparou a foto dos sensores na falha",
+    ),
+    ExtraPidSpec(
+        command = "0902",
+        title = "Número do chassi (VIN)",
+        hint = "Se a central suportar leitura via OBD-II",
+    ),
+    ExtraPidSpec(
+        command = "0100",
+        title = "PIDs suportados (01–20)",
+        hint = "Bitmask inicial para engenharia reversa",
+    ),
+    ExtraPidSpec(
+        command = "0120",
+        title = "PIDs suportados (21–40)",
+        hint = "Continuação se o bit final de 0100 permitir",
+    ),
+    ExtraPidSpec(
+        command = "0140",
+        title = "PIDs suportados (41–60)",
+        hint = "Continuação se o bit final de 0120 permitir",
+    ),
+)
+
 @Composable
 fun DashboardScreen(
     isConnected: Boolean,
     liveState: LiveTelemetryState,
+    extraPidsState: ExtraPidsState,
     onTogglePolling: () -> Unit,
+    onReadExtraPid: (String) -> Unit,
+    onReadAllExtraPids: (List<String>) -> Unit,
     onGoToConnect: () -> Unit,
     onOpenPids: () -> Unit,
     modifier: Modifier = Modifier,
@@ -357,14 +414,73 @@ fun DashboardScreen(
                 }
             }
 
+            // Seção com os 8 modos e PIDs OBD-II restantes (abaixo dos 6 mostradores)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Diagnóstico e PIDs adicionais",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color(0xFFEAF1F8),
+                    )
+                    Text(
+                        text = "Status, pendentes, freeze frame, VIN e bitmasks.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = { onReadAllExtraPids(MISSING_OBD_PIDS.map { it.command }) },
+                    enabled = isConnected && !extraPidsState.isReadingAll && extraPidsState.busyCommand == null,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("read_all_extra_pids_button"),
+                ) {
+                    if (extraPidsState.isReadingAll) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(15.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    } else {
+                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (extraPidsState.isReadingAll) "Lendo…" else "Ler todos",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MISSING_OBD_PIDS.forEach { spec ->
+                    ExtraPidCard(
+                        spec = spec,
+                        reading = extraPidsState.readings[spec.command],
+                        isConnected = isConnected,
+                        isBusyThis = extraPidsState.busyCommand == spec.command,
+                        isAnyBusy = extraPidsState.busyCommand != null || extraPidsState.isReadingAll,
+                        onRead = { onReadExtraPid(spec.command) },
+                    )
+                }
+            }
+
             // Rodapé enxuto com atalho para a lista de PIDs somente leitura
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Somente leitura (Modo 01 + ATRV) • Sem valores simulados",
+                    text = "Somente leitura • Sem valores simulados",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -381,7 +497,112 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+private fun ExtraPidCard(
+    spec: ExtraPidSpec,
+    reading: ExtraPidReading?,
+    isConnected: Boolean,
+    isBusyThis: Boolean,
+    isAnyBusy: Boolean,
+    onRead: () -> Unit,
+) {
+    val diag = Obd2Theme.diagnostic
+    val valueColor = when {
+        reading == null -> Color(0xFF7B8C9E)
+        reading.isError -> FaultCrimson
+        reading.isNoData -> IgnitionAmber
+        else -> ReadyEmerald
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("extra_pid_card_${spec.command}"),
+        shape = MaterialTheme.shapes.medium,
+        color = Color(0xE6141A21),
+        border = BorderStroke(
+            width = 1.dp,
+            color = when {
+                isBusyThis -> DiagnosticCyan.copy(alpha = 0.65f)
+                reading != null && !reading.isNoData && !reading.isError -> ReadyEmerald.copy(alpha = 0.35f)
+                else -> diag.border
+            },
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = spec.command,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = DiagnosticCyan,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                    )
+                    Text(
+                        text = spec.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Color(0xFFEAF1F8),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Text(
+                    text = reading?.displayValue ?: "—",
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = valueColor,
+                )
+
+                Text(
+                    text = if (reading != null) "RAW: ${reading.rawResponse}" else spec.hint,
+                    fontFamily = if (reading != null) JetBrainsMonoFontFamily else MaterialTheme.typography.bodySmall.fontFamily,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            OutlinedButton(
+                onClick = onRead,
+                enabled = isConnected && !isAnyBusy,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.testTag("read_extra_pid_${spec.command}"),
+            ) {
+                if (isBusyThis) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(15.dp),
+                        strokeWidth = 2.dp,
+                        color = DiagnosticCyan,
+                    )
+                } else {
+                    Text("Ler", style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
     }
 }

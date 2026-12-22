@@ -15,6 +15,7 @@ import com.example.obd.DtcItem
 import com.example.obd.DtcReadResult
 import com.example.obd.Elm327Client
 import com.example.obd.ExportFormat
+import com.example.obd.ExtraPidsState
 import com.example.obd.LivePidParser
 import com.example.obd.LiveTelemetryState
 import com.example.obd.LogLevel
@@ -109,6 +110,9 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _liveData = MutableStateFlow(LiveTelemetryState())
     val liveData: StateFlow<LiveTelemetryState> = _liveData.asStateFlow()
+
+    private val _extraPids = MutableStateFlow(ExtraPidsState())
+    val extraPids: StateFlow<ExtraPidsState> = _extraPids.asStateFlow()
 
     private var pollingJob: Job? = null
 
@@ -247,6 +251,58 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
         _liveData.update { it.copy(isPolling = false) }
     }
 
+    fun readExtraPid(command: String) {
+        if (!_uiState.value.isConnected) {
+            _events.tryEmit("Conecte ao ELM327 para ler $command.")
+            return
+        }
+        if (_extraPids.value.busyCommand != null || _extraPids.value.isReadingAll) return
+
+        viewModelScope.launch {
+            _extraPids.update { it.copy(busyCommand = command) }
+            elmClient.readExtraPid(command)
+                .onSuccess { reading ->
+                    _extraPids.update { current ->
+                        current.copy(
+                            readings = current.readings + (command to reading),
+                            busyCommand = null,
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _extraPids.update { it.copy(busyCommand = null) }
+                    _events.tryEmit(err.message ?: "Falha ao consultar $command.")
+                }
+        }
+    }
+
+    fun readAllExtraPids(commands: List<String>) {
+        if (!_uiState.value.isConnected) {
+            _events.tryEmit("Conecte ao ELM327 para ler os PIDs adicionais.")
+            return
+        }
+        if (_extraPids.value.busyCommand != null || _extraPids.value.isReadingAll) return
+
+        viewModelScope.launch {
+            _extraPids.update { it.copy(isReadingAll = true) }
+            for (cmd in commands) {
+                if (!_uiState.value.isConnected) break
+                _extraPids.update { it.copy(busyCommand = cmd) }
+                elmClient.readExtraPid(cmd)
+                    .onSuccess { reading ->
+                        _extraPids.update { current ->
+                            current.copy(readings = current.readings + (cmd to reading))
+                        }
+                    }
+                    .onFailure { err ->
+                        _events.tryEmit("Erro em $cmd: ${err.message ?: "falha"}")
+                    }
+            }
+            _extraPids.update { it.copy(busyCommand = null, isReadingAll = false) }
+            _events.tryEmit("Consulta dos PIDs adicionais concluída.")
+        }
+    }
+
     fun disconnect() {
         stopLivePolling()
         viewModelScope.launch {
@@ -260,6 +316,7 @@ class ObdViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             _liveData.value = LiveTelemetryState()
+            _extraPids.value = ExtraPidsState()
             _events.tryEmit("Adaptador desconectado.")
         }
     }

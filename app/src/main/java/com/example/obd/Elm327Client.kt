@@ -439,6 +439,38 @@ class Elm327Client(
         }
     }
 
+    /**
+     * Consulta um PID/modo complementar (0101, 0100, 0120, 0140, 020200, 07, 0A, 0902)
+     * e registra a resposta completa com HEX no repositório de análise.
+     */
+    suspend fun readExtraPid(command: String): Result<ExtraPidReading> = withContext(Dispatchers.IO) {
+        ioMutex.withLock {
+            val cleaned = command.trim().uppercase(Locale.US)
+            if (socket?.isConnected != true) {
+                return@withLock Result.failure(IllegalStateException("Adaptador desconectado."))
+            }
+            runCatching {
+                val exchange = sendCommandInternal(
+                    command = cleaned,
+                    timeoutMs = 5_000L,
+                )
+                val reading = LivePidParser.formatExtraReading(cleaned, exchange.text)
+                // Se 07/0A trouxer DTCs válidos, arquiva automaticamente para análise
+                if (cleaned == "07" || cleaned == "0A") {
+                    val serviceByte = if (cleaned == "07") "47" else "4A"
+                    val codes = LivePidParser.parsePendingOrPermanentDtcs(exchange.text, serviceByte).orEmpty()
+                    if (codes.isNotEmpty()) {
+                        activeAdapter?.let { adapter ->
+                            val pairs = codes.map { code -> DecodedDtcPair(code = code, rawHexWord = "") }
+                            store.recordDtcs(pairs, exchange.text, adapter, activeProtocol)
+                        }
+                    }
+                }
+                reading
+            }
+        }
+    }
+
     suspend fun disconnect() = withContext(Dispatchers.IO) {
         ioMutex.withLock {
             disconnectInternal(logEvent = true)

@@ -140,6 +140,7 @@ fun Obd2LeitorApp(viewModel: ObdViewModel) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val totalStoreBytes by viewModel.totalStoreBytes.collectAsStateWithLifecycle()
     val liveData by viewModel.liveData.collectAsStateWithLifecycle()
+    val extraPids by viewModel.extraPids.collectAsStateWithLifecycle()
 
     var currentTab by rememberSaveable { mutableStateOf(AppDestination.CONNECT) }
     var showCommandsSheet by rememberSaveable { mutableStateOf(false) }
@@ -355,7 +356,10 @@ fun Obd2LeitorApp(viewModel: ObdViewModel) {
                             AppDestination.DASHBOARD -> DashboardScreen(
                                 isConnected = uiState.isConnected,
                                 liveState = liveData,
+                                extraPidsState = extraPids,
                                 onTogglePolling = { viewModel.toggleLivePolling() },
+                                onReadExtraPid = { cmd -> viewModel.readExtraPid(cmd) },
+                                onReadAllExtraPids = { cmds -> viewModel.readAllExtraPids(cmds) },
                                 onGoToConnect = { currentTab = AppDestination.CONNECT },
                                 onOpenPids = { showCommandsSheet = true },
                             )
