@@ -1,0 +1,89 @@
+<resources>
+    <string name="app_name">OBD2 Leitor</string>
+    <string name="app_subtitle">ELM327 · Bluetooth SPP</string>
+
+    <!-- Navegação -->
+    <string name="nav_connect">Conexão</string>
+    <string name="nav_dashboard">Painel</string>
+    <string name="nav_codes">Códigos</string>
+    <string name="nav_log">Log</string>
+
+    <!-- Status de Conexão -->
+    <string name="status_disconnected">Desconectado</string>
+    <string name="status_connecting">Conectando via SPP…</string>
+    <string name="status_initializing">Inicializando comandos AT…</string>
+    <string name="status_connected">Conectado</string>
+    <string name="status_error">Falha na conexão</string>
+    <string name="status_reading_dtc">Consultando modo 03…</string>
+    <string name="status_clearing_dtc">Apagando códigos (modo 04)…</string>
+
+    <!-- Tela de Conexão -->
+    <string name="paired_devices_title">Adaptadores pareados</string>
+    <string name="paired_devices_subtitle">Somente dispositivos já pareados nas configurações do Android (perfil SPP).</string>
+    <string name="action_refresh">Atualizar lista</string>
+    <string name="action_connect">Conectar</string>
+    <string name="action_disconnect">Desconectar</string>
+    <string name="action_request_permission">Permitir Bluetooth</string>
+    <string name="action_open_bt_settings">Abrir ajustes Bluetooth</string>
+    <string name="action_enable_bt">Ativar Bluetooth</string>
+    <string name="badge_likely_obd">ELM327 / OBD</string>
+    <string name="badge_selected">Selecionado</string>
+    <string name="label_adapter_firmware">Firmware</string>
+    <string name="label_adapter_protocol">Protocolo</string>
+    <string name="label_adapter_voltage">Tensão (ATRV)</string>
+    <string name="label_last_adapter">Adaptador selecionado</string>
+    <string name="label_no_adapter_selected">Nenhum adaptador selecionado</string>
+
+    <string name="bt_unavailable_title">Bluetooth indisponível</string>
+    <string name="bt_unavailable_body">Este dispositivo não possui adaptador Bluetooth clássico ou o acesso foi bloqueado pelo sistema.</string>
+    <string name="bt_permission_title">Permissão Bluetooth necessária</string>
+    <string name="bt_permission_body">Permita o acesso a dispositivos próximos para listar adaptadores ELM327 já pareados e abrir a conexão SPP.</string>
+    <string name="bt_disabled_title">Bluetooth desligado</string>
+    <string name="bt_disabled_body">Ative o Bluetooth do telefone para conectar ao adaptador ELM327 pareado.</string>
+    <string name="bt_empty_title">Nenhum adaptador pareado</string>
+    <string name="bt_empty_body">Com o veículo parado, pareie o adaptador ELM327 nas configurações Bluetooth do telefone (PINs comuns: 1234 ou 0000) e toque em Atualizar lista.</string>
+    <string name="spp_limitation_title">Compatibilidade e segurança</string>
+    <string name="spp_limitation_body">Suporta apenas Bluetooth clássico (SPP). Muitos adaptadores ELM327 baratos são incompatíveis; adaptadores BLE exigem implementação GATT separada. Faça testes sempre com o veículo parado.</string>
+    <string name="no_scan_note">Não inclui varredura de dispositivos não pareados nem dados ao vivo nesta versão.</string>
+
+    <!-- Tela de Códigos (Modo 03 / 04) -->
+    <string name="codes_header_title">Códigos de falha (Modo 03)</string>
+    <string name="codes_header_subtitle">Leitura de códigos confirmados nos formatos P, C, B e U.</string>
+    <string name="action_read_codes">Ler códigos</string>
+    <string name="action_clear_codes">Apagar códigos</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_unknown">Sem catálogo</string>
+    <string name="codes_not_connected_title">Conecte um adaptador ELM327</string>
+    <string name="codes_not_connected_body">Vá para a aba Conexão, escolha o adaptador pareado e conecte antes de consultar códigos do modo 03.</string>
+    <string name="codes_ready_title">Pronto para consultar</string>
+    <string name="codes_ready_body">Toque em Ler códigos para enviar o comando OBD-II 03 e converter as respostas em códigos P/C/B/U.</string>
+    <string name="codes_empty_ok_title">Nenhum código confirmado</string>
+    <string name="codes_empty_ok_body">A última consulta ao modo 03 não retornou códigos de falha confirmados (ou a central respondeu NO DATA).</string>
+    <string name="unknown_code_title">Descrição não encontrada no catálogo local</string>
+    <string name="unknown_code_warning">Este código não está no catálogo ilustrativo local. Confirme o significado exato na documentação técnica do veículo.</string>
+    <string name="label_possible_checks">Verificações comuns</string>
+    <string name="label_raw_frame">Resposta bruta</string>
+    <string name="label_last_read">Última leitura</string>
+    <string name="codes_limitation_note">A leitura genérica do modo 03 não substitui diagnóstico profissional e pode não cobrir ABS, airbag, transmissão ou códigos específicos do fabricante. O catálogo local é pequeno e ilustrativo.</string>
+
+    <!-- Confirmação Modo 04 -->
+    <string name="clear_dialog_title">Apagar códigos de falha?</string>
+    <string name="clear_dialog_body">Esta ação enviará o comando OBD-II modo 04 para apagar códigos confirmados e resetar monitores de emissão.\n\n• Apagar códigos NÃO repara o defeito.\n• Pode remover dados úteis de diagnóstico (freeze frame).\n• Execute somente com o veículo parado e em local seguro.</string>
+    <string name="clear_dialog_confirm">Confirmar e apagar</string>
+    <string name="clear_dialog_cancel">Cancelar</string>
+    <string name="clear_success_message">Comando modo 04 enviado e confirmado pela central (44).</string>
+
+    <!-- Tela de Log -->
+    <string name="log_header_title">Log técnico TX / RX</string>
+    <string name="log_header_subtitle">Registro local com data/hora de conexão, inicialização AT e comandos OBD-II.</string>
+    <string name="action_export_log">Salvar / exportar log</string>
+    <string name="action_clear_log">Limpar log</string>
+    <string name="log_empty_title">Nenhum evento registrado</string>
+    <string name="log_empty_body">Conexões, comandos AT e respostas do ELM327 aparecerão aqui em tempo real e serão gravados no armazenamento privado do app.</string>
+    <string name="log_privacy_note">Os registros ficam no armazenamento privado do app e podem conter respostas brutas do veículo. Revise o arquivo .log antes de compartilhar.</string>
+    <string name="log_clear_dialog_title">Limpar log técnico local?</string>
+    <string name="log_clear_dialog_body">Os registros atuais da tela e do arquivo privado serão apagados. Exporte antes se quiser manter uma cópia.</string>
+    <string name="log_export_success">Log exportado com sucesso.</string>
+    <string name="log_export_error">Não foi possível exportar o log.</string>
+    <string name="log_export_cancelled">Exportação cancelada.</string>
+</resources>

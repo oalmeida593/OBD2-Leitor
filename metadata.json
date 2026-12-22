@@ -1,0 +1,6 @@
+{
+  "name": "OBD2 Leitor",
+  "description": "Leitor OBD-II em Kotlin para adaptadores ELM327 via Bluetooth clássico (SPP): consulta códigos de falha confirmados (modo 03), apaga com confirmação (modo 04) e grava log técnico TX/RX exportável.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
